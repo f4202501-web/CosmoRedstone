@@ -1,0 +1,15 @@
+name: CosmoRedstone
+version: '1.0.0'
+main: ru.cosmo.redstone.CosmoRedstonePlugin
+api-version: '1.21'
+depend: [CosmoRam]
+authors: [Fasd]
+description: Optional Redstone, Hoppers & Pistons optimizer addon for CosmoSuite
+commands:
+  redstone:
+    description: Управление и статистика CosmoRedstone
+    usage: /redstone [reload]
+    permission: cosmoredstone.admin
+permissions:
+  cosmoredstone.admin:
+    default: op
