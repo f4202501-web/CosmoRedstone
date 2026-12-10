@@ -46,7 +46,7 @@ public class CosmoRedstonePlugin extends JavaPlugin implements Listener, TabComp
         if (getCommand("redstone") != null) {
             getCommand("redstone").setTabCompleter(this);
         }
-        getLogger().info("CosmoRedstone v1.1.0 (Paper/Folia Ready) успешно загружен!");
+        getLogger().info("CosmoRedstone v1.1.1 (Paper/Folia Ready) enabled!");
     }
 
     public void loadSettings() {
@@ -163,7 +163,7 @@ public class CosmoRedstonePlugin extends JavaPlugin implements Listener, TabComp
         if (args.length > 0 && args[0].equalsIgnoreCase("reload")) {
             loadSettings();
             hopperSleepUntil.clear();
-            sender.sendMessage("§c§l[CosmoRedstone] §fНастройки перезагружены из config.yml!");
+            sender.sendMessage("§c§l[CosmoRedstone] §fConfiguration reloaded from config.yml!");
             return true;
         }
 
@@ -193,25 +193,25 @@ public class CosmoRedstonePlugin extends JavaPlugin implements Listener, TabComp
                         getConfig().set("pistons.limit-slime-honey-machines", bool);
                     }
                     default -> {
-                        sender.sendMessage("§cНеизвестный параметр! Используйте: §elimit, hopper, sleep, piston, slime");
+                        sender.sendMessage("§cUnknown parameter! Use: §elimit, hopper, sleep, piston, slime");
                         return true;
                     }
                 }
                 saveConfig();
                 loadSettings();
                 hopperSleepUntil.clear();
-                sender.sendMessage("§c§l[CosmoRedstone] §fПараметр §e" + param + " §fустановлен на §a" + val + " §fи сохранён!");
+                sender.sendMessage("§c§l[CosmoRedstone] §fParameter §e" + param + " §fset to §a" + val + " §fand saved!");
             } catch (NumberFormatException e) {
-                sender.sendMessage("§cОшибка: укажите корректное число!");
+                sender.sendMessage("§cError: please provide a valid number!");
             }
             return true;
         }
 
-        sender.sendMessage("§c§l[CosmoRedstone v1.1.0] §fСтатистика и лимиты:");
-        sender.sendMessage("§7• Активных редстоун-чанков/сек: §e" + chunkUpdates.size() + " §8(лимит: " + maxUpdatesPerSecond + ")");
-        sender.sendMessage("§7• Спящих пустых воронок: §a" + hopperSleepUntil.size() + " §8(сон: " + emptyHopperSleepTicks + " тиков)");
-        sender.sendMessage("§7• Кулдаун воронок: §f" + hopperCooldownTicks + " тиков | §7Поршни: макс. §f" + maxPistonPushBlocks + " блоков");
-        sender.sendMessage("§7Настройка: §f/redstone set <limit|hopper|sleep|piston|slime> <значение>");
+        sender.sendMessage("§c§l[CosmoRedstone v1.1.1] §fMechanism Stats & Limits:");
+        sender.sendMessage("§7• Active redstone chunks/sec: §e" + chunkUpdates.size() + " §8(limit: " + maxUpdatesPerSecond + ")");
+        sender.sendMessage("§7• Sleeping empty hoppers: §a" + hopperSleepUntil.size() + " §8(sleep: " + emptyHopperSleepTicks + " ticks)");
+        sender.sendMessage("§7• Hopper cooldown: §f" + hopperCooldownTicks + " ticks | §7Piston max push: §f" + maxPistonPushBlocks + " blocks");
+        sender.sendMessage("§7Configure: §f/redstone set <limit|hopper|sleep|piston|slime> <value>");
         return true;
     }
 
