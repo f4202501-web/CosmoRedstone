@@ -1,14 +1,15 @@
 name: CosmoRedstone
-version: '1.0.0'
+version: '1.1.0'
 main: ru.cosmo.redstone.CosmoRedstonePlugin
 api-version: '1.21'
+folia-supported: true
 depend: [CosmoRam]
 authors: [Fasd]
 description: Optional Redstone, Hoppers & Pistons optimizer addon for CosmoSuite
 commands:
   redstone:
     description: Управление и статистика CosmoRedstone
-    usage: /redstone [reload]
+    usage: /redstone [set|reload]
     permission: cosmoredstone.admin
 permissions:
   cosmoredstone.admin:
