@@ -108,7 +108,7 @@ public class CosmoRedstonePlugin extends JavaPlugin implements Listener {
         }
 
         if (hopperCooldownTicks > 8) {
-            hopper.setCooldown(hopperCooldownTicks);
+            hopperSleepUntil.put(blockKey, currentTick + (hopperCooldownTicks - 8));
         }
 
         if (optimizeEmptyHoppers && event.getSource().isEmpty()) {
