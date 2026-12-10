@@ -1,0 +1,15 @@
+redstone:
+  max-updates-per-chunk-per-second: 180
+  throttle-observers-on-overload: true
+
+hoppers:
+  optimize-empty-checks: true
+  empty-sleep-ticks: 40
+  transfer-cooldown-ticks: 8
+
+pistons:
+  max-push-blocks: 12
+  limit-slime-honey-machines: false
+
+dispensers:
+  skip-empty-triggers: true
