@@ -8,6 +8,7 @@ import org.bukkit.block.Container;
 import org.bukkit.block.Hopper;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandSender;
+import org.bukkit.command.TabCompleter;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
 import org.bukkit.event.Listener;
@@ -19,14 +20,14 @@ import org.bukkit.event.inventory.InventoryPickupItemEvent;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.plugin.java.JavaPlugin;
 
-import java.util.HashMap;
-import java.util.Map;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
-public class CosmoRedstonePlugin extends JavaPlugin implements Listener {
+public class CosmoRedstonePlugin extends JavaPlugin implements Listener, TabCompleter {
 
-    private final Map<Long, Integer> chunkUpdates = new HashMap<>();
-    private final Map<Long, Long> hopperSleepUntil = new HashMap<>();
-    private long lastResetTime = System.currentTimeMillis();
+    private final Map<Long, Integer> chunkUpdates = new ConcurrentHashMap<>();
+    private final Map<Long, Long> hopperSleepUntil = new ConcurrentHashMap<>();
+    private volatile long lastResetTime = System.currentTimeMillis();
 
     private int maxUpdatesPerSecond;
     private int maxPistonPushBlocks;
@@ -42,7 +43,10 @@ public class CosmoRedstonePlugin extends JavaPlugin implements Listener {
         saveDefaultConfig();
         loadSettings();
         getServer().getPluginManager().registerEvents(this, this);
-        getLogger().info("CosmoRedstone v1.0.0 (Redstone & Hoppers Optimizer) загружен!");
+        if (getCommand("redstone") != null) {
+            getCommand("redstone").setTabCompleter(this);
+        }
+        getLogger().info("CosmoRedstone v1.1.0 (Paper/Folia Ready) успешно загружен!");
     }
 
     public void loadSettings() {
@@ -79,8 +83,7 @@ public class CosmoRedstonePlugin extends JavaPlugin implements Listener {
         }
 
         long key = getChunkKey(event.getBlock().getChunk());
-        int count = chunkUpdates.getOrDefault(key, 0) + 1;
-        chunkUpdates.put(key, count);
+        int count = chunkUpdates.merge(key, 1, Integer::sum);
 
         if (count > maxUpdatesPerSecond) {
             if (blockObserversInLagChunks && event.getBlock().getType() == Material.OBSERVER) {
@@ -90,6 +93,7 @@ public class CosmoRedstonePlugin extends JavaPlugin implements Listener {
             }
         }
     }
+
     @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onHopperMove(InventoryMoveItemEvent event) {
         InventoryHolder sourceHolder = event.getSource().getHolder();
@@ -151,7 +155,6 @@ public class CosmoRedstonePlugin extends JavaPlugin implements Listener {
             event.setCancelled(true);
         }
     }
-
     @Override
     public boolean onCommand(CommandSender sender, Command cmd, String label, String[] args) {
         if (!cmd.getName().equalsIgnoreCase("redstone")) return false;
@@ -160,15 +163,77 @@ public class CosmoRedstonePlugin extends JavaPlugin implements Listener {
         if (args.length > 0 && args[0].equalsIgnoreCase("reload")) {
             loadSettings();
             hopperSleepUntil.clear();
-            sender.sendMessage("§c§l[CosmoRedstone] §fНастройки редстоуна, воронок и поршней перезагружены!");
+            sender.sendMessage("§c§l[CosmoRedstone] §fНастройки перезагружены из config.yml!");
             return true;
         }
 
-        sender.sendMessage("§c§l[CosmoRedstone v1.0.0] §fСтатистика механизмов:");
+        if (args.length >= 3 && args[0].equalsIgnoreCase("set")) {
+            String param = args[1].toLowerCase();
+            String val = args[2];
+            try {
+                switch (param) {
+                    case "limit" -> {
+                        int num = Math.max(10, Integer.parseInt(val));
+                        getConfig().set("redstone.max-updates-per-chunk-per-second", num);
+                    }
+                    case "hopper" -> {
+                        int num = Math.max(8, Integer.parseInt(val));
+                        getConfig().set("hoppers.transfer-cooldown-ticks", num);
+                    }
+                    case "sleep" -> {
+                        int num = Math.max(0, Integer.parseInt(val));
+                        getConfig().set("hoppers.empty-sleep-ticks", num);
+                    }
+                    case "piston" -> {
+                        int num = Math.max(1, Integer.parseInt(val));
+                        getConfig().set("pistons.max-push-blocks", num);
+                    }
+                    case "slime" -> {
+                        boolean bool = Boolean.parseBoolean(val);
+                        getConfig().set("pistons.limit-slime-honey-machines", bool);
+                    }
+                    default -> {
+                        sender.sendMessage("§cНеизвестный параметр! Используйте: §elimit, hopper, sleep, piston, slime");
+                        return true;
+                    }
+                }
+                saveConfig();
+                loadSettings();
+                hopperSleepUntil.clear();
+                sender.sendMessage("§c§l[CosmoRedstone] §fПараметр §e" + param + " §fустановлен на §a" + val + " §fи сохранён!");
+            } catch (NumberFormatException e) {
+                sender.sendMessage("§cОшибка: укажите корректное число!");
+            }
+            return true;
+        }
+
+        sender.sendMessage("§c§l[CosmoRedstone v1.1.0] §fСтатистика и лимиты:");
         sender.sendMessage("§7• Активных редстоун-чанков/сек: §e" + chunkUpdates.size() + " §8(лимит: " + maxUpdatesPerSecond + ")");
-        sender.sendMessage("§7• Спящих пустых воронок: §a" + hopperSleepUntil.size() + " §8(экономия TPS)");
+        sender.sendMessage("§7• Спящих пустых воронок: §a" + hopperSleepUntil.size() + " §8(сон: " + emptyHopperSleepTicks + " тиков)");
         sender.sendMessage("§7• Кулдаун воронок: §f" + hopperCooldownTicks + " тиков | §7Поршни: макс. §f" + maxPistonPushBlocks + " блоков");
-        sender.sendMessage("§7Перезагрузить конфиг: §f/redstone reload");
+        sender.sendMessage("§7Настройка: §f/redstone set <limit|hopper|sleep|piston|slime> <значение>");
         return true;
+    }
+
+    @Override
+    public List<String> onTabComplete(CommandSender sender, Command cmd, String alias, String[] args) {
+        if (!sender.hasPermission("cosmoredstone.admin")) return Collections.emptyList();
+        if (args.length == 1) {
+            return List.of("set", "reload");
+        }
+        if (args.length == 2 && args[0].equalsIgnoreCase("set")) {
+            return List.of("limit", "hopper", "sleep", "piston", "slime");
+        }
+        if (args.length == 3 && args[0].equalsIgnoreCase("set")) {
+            return switch (args[1].toLowerCase()) {
+                case "limit" -> List.of("120", "180", "250");
+                case "hopper" -> List.of("8", "12", "16", "20");
+                case "sleep" -> List.of("20", "40", "60");
+                case "piston" -> List.of("12", "16", "24");
+                case "slime" -> List.of("true", "false");
+                default -> Collections.emptyList();
+            };
+        }
+        return Collections.emptyList();
     }
 }
